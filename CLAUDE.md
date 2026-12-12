@@ -95,10 +95,10 @@ Jedna zmiana logiczna = jeden commit. Nie commituj ani nie pushuj bez prośby u�
 
 ## Wydanie
 
-1. Upewnij się, że CI na `main` jest zielone.
+1. Upewnij się, że CI na `master` jest zielone.
 2. Commit `chore(release): vX.Y.Z` zmieniający wersję w obu miejscach (`python3 scripts/version.py` ma przejść).
-3. `git tag vX.Y.Z && git push origin main vX.Y.Z`.
-4. `release.yml` sprawdza, że tag leży na `main` i zgadza się z wersją wtyczki, uruchamia lint i testy, buduje `.zip`
+3. `git tag vX.Y.Z && git push origin master vX.Y.Z`.
+4. `release.yml` sprawdza, że tag leży na `master` i zgadza się z wersją wtyczki, uruchamia lint i testy, buduje `.zip`
    i tworzy wydanie w GitHub Releases z automatycznymi notatkami. Wersje z przyrostkiem (`1.0.0-rc.1`) są pre-release.
 
 Akcje w workflowach są przypięte do SHA commita (komentarz = wersja); aktualizuj je świadomie, nie przez ruchome tagi.

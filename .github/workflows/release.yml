@@ -1,6 +1,6 @@
 name: Release
 
-# Wydanie powstaje po wypchnięciu tagu vMAJOR.MINOR.PATCH (np. v1.2.0), który wskazuje commit z gałęzi main.
+# Wydanie powstaje po wypchnięciu tagu vMAJOR.MINOR.PATCH (np. v1.2.0), który wskazuje commit z gałęzi master.
 # Wtyczka nie trafia do oficjalnego katalogu WordPressa, tylko jako plik .zip do GitHub Releases.
 on:
   push:
@@ -17,13 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # potrzebne do sprawdzenia, że tag leży na main, i do generowania notatek
+          fetch-depth: 0 # potrzebne do sprawdzenia, że tag leży na master, i do generowania notatek
 
-      - name: Tag musi wskazywać commit z gałęzi main
+      - name: Tag musi wskazywać commit z gałęzi master
         run: |
-          git fetch origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
-            || { echo "::error::Tag $GITHUB_REF_NAME nie leży na gałęzi main"; exit 1; }
+          git fetch origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master \
+            || { echo "::error::Tag $GITHUB_REF_NAME nie leży na gałęzi master"; exit 1; }
 
       - name: Wersja we wtyczce musi zgadzać się z tagiem
         run: python3 scripts/version.py --tag "$GITHUB_REF_NAME"
