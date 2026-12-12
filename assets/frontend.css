@@ -1,0 +1,19 @@
+.ak-archive { max-width: 52rem; margin: 0 auto; }
+.ak-filter { width: 100%; padding: .6em .8em; margin: 0 0 1.2em; font: inherit; box-sizing: border-box; }
+.ak-unlock { margin: 0 0 1.2em; padding: .9em 1em; border: 1px solid currentColor; border-radius: 6px; }
+.ak-unlock-row { display: flex; gap: .5em; margin-top: .5em; }
+.ak-unlock input { flex: 1; padding: .5em; font: inherit; }
+.ak-error { display: block; margin-top: .4em; color: #b32d2e; }
+.ak-event { margin: 0 0 1em; border-bottom: 1px solid rgba(128,128,128,.3); padding-bottom: .5em; }
+.ak-event > summary { cursor: pointer; font-size: 1.2em; font-weight: 600; padding: .4em 0; }
+.ak-count { font-size: .75em; font-weight: 400; opacity: .7; margin-left: .4em; }
+.ak-rec { padding: .8em 0; border-top: 1px solid rgba(128,128,128,.2); }
+.ak-title { margin: 0 0 .15em; font-size: 1.05em; }
+.ak-meta { margin: 0 0 .5em; opacity: .75; font-size: .9em; }
+.ak-locked-note { margin: 0; opacity: .75; font-size: .9em; }
+.ak-part { display: flex; flex-wrap: wrap; align-items: center; gap: .5em .8em; margin: .4em 0; }
+.ak-part-label { font-weight: 600; min-width: 6em; }
+.ak-part audio { flex: 1 1 16rem; min-width: 0; max-width: 100%; }
+.ak-dl { font-size: .9em; white-space: nowrap; }
+.ak-docs { display: flex; flex-wrap: wrap; gap: .3em 1em; list-style: none; margin: .5em 0 0; padding: 0; font-size: .9em; }
+.ak-docs-label { font-weight: 600; }

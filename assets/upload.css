@@ -1,0 +1,21 @@
+.ak-drop { border: 2px dashed #c3c4c7; border-radius: 6px; padding: 24px; text-align: center; background: #fff; margin: 16px 0; }
+.ak-drop.is-over { border-color: #2271b1; background: #f0f6fc; }
+.ak-drop p { margin: 0 0 8px; color: #50575e; }
+.ak-bulk { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; padding: 12px; background: #fff; border: 1px solid #c3c4c7; }
+.ak-bulk label { display: inline-flex; gap: 6px; align-items: center; }
+.ak-table td, .ak-table th { vertical-align: middle; }
+.ak-table input[type="text"], .ak-table input[type="date"] { width: 100%; min-width: 120px; }
+.ak-table .ak-part-input { width: 4.5em; }
+.ak-table .ak-fname { max-width: 220px; word-break: break-word; font-size: 12px; color: #50575e; }
+.ak-invalid { border-color: #d63638 !important; box-shadow: 0 0 0 1px #d63638; }
+.ak-status { font-size: 12px; }
+.ak-status.ak-ok { color: #00a32a; }
+.ak-status.ak-err { color: #d63638; }
+.ak-actions { display: flex; gap: 12px; align-items: center; margin-top: 16px; }
+.ak-actions progress { width: 240px; }
+
+/* ekran edycji nagrania */
+.ak-add { margin: 16px 0; padding: 12px; background: #f6f7f7; border: 1px solid #dcdcde; }
+.ak-log { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; }
+.ak-log li.ak-ok { color: #00a32a; }
+.ak-log li.ak-err { color: #d63638; }
