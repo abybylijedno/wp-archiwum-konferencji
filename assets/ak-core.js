@@ -8,10 +8,10 @@
 
 	var cfg = window.AK_UPLOAD;
 	var AUDIO_EXT = ['mp3', 'm4a', 'aac', 'mp4', 'wav', 'flac', 'ogg', 'opus', 'wma'];
-	var TARGET_KBPS = 64;
-	// Pliki powyżej tego bitrate'u są przekodowywane. 66 = 64 + zapas na narzut kontenera,
+	var TARGET_KBPS = 48;
+	// Pliki powyżej tego bitrate'u są przekodowywane. 50 = 48 + zapas na narzut kontenera,
 	// bo bitrate liczymy z rozmiaru i długości pliku.
-	var MAX_KBPS = 66;
+	var MAX_KBPS = 50;
 	// EBU R128: docelowa głośność całkowita, szczyt i zakres dynamiki.
 	var LOUDNORM = 'I=-16:TP=-1.5:LRA=11';
 

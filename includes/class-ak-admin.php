@@ -90,7 +90,7 @@ class AK_Admin {
 			<h1>Wgraj nagrania</h1>
 			<p>
 				Dodaj jeden lub wiele plików (MP3, M4A, WAV, FLAC, OGG, OPUS…). Pliki, które są już lekkim MP3/M4A,
-				wchodzą bez zmian. Pozostałe są konwertowane w Twojej przeglądarce do M4A (AAC, mono, 64 kbps). Wszystko, co ma więcej niż 64 kbps, jest przekodowywane.
+				wchodzą bez zmian. Pozostałe są konwertowane w Twojej przeglądarce do M4A (AAC, mono, 48 kbps). Wszystko, co ma więcej niż 48 kbps, jest przekodowywane.
 				Podczas wgrywania zostaw tę kartę otwartą.
 			</p>
 

@@ -147,7 +147,7 @@ Na hostingu `shell_exec` jest wyłączony, więc **konwersji nie da się zrobić
 - błędy z workera przychodzą jako **tekst**, nie `Error` — używaj `AKCore.errText()`;
 - jedna instancja ffmpeg: konwersje idą pojedynczo (`serial()`), a wysyłka może się nakładać na kolejną konwersję.
 
-Format docelowy: AAC-LC w M4A, mono, 64 kbps (`TARGET_KBPS`), z `+faststart`; pliki ≤ 66 kbps (`MAX_KBPS`, zapas na narzut
+Format docelowy: AAC-LC w M4A, mono, 48 kbps (`TARGET_KBPS`), z `+faststart`; pliki ≤ 50 kbps (`MAX_KBPS`, zapas na narzut
 kontenera) przechodzą bez zmian. Opus odrzucono: starsze iOS/Safari go nie odtwarzają. Normalizacja: `loudnorm` EBU R128.
 
 **Cache przeglądarki.** Zasoby JS/CSS mają wersję z `ak_asset_ver()` (wersja wtyczki + data pliku), więc po aktualizacji
