@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Sprawdza spójność wersji wtyczki i (opcjonalnie) zgodność z tagiem wydania.
+"""Sprawdza spójność wersji wtyczki, a na życzenie ustawia nową.
 
 Wersja jest zapisana w dwóch miejscach głównego pliku wtyczki: nagłówek "Version:" i stała AK_VERSION.
-Użycie: python3 scripts/version.py [--tag vX.Y.Z]   (wypisuje wersję, kod wyjścia 1 przy błędzie)
+Użycie:
+  python3 scripts/version.py                 # wypisuje wersję; kod 1, gdy jest niespójna lub nie jest semverem
+  python3 scripts/version.py --tag vX.Y.Z    # dodatkowo sprawdza zgodność z tagiem
+  python3 scripts/version.py --set X.Y.Z     # zapisuje nową wersję w obu miejscach (używa CI przy wydaniu)
 """
 import pathlib
 import re
@@ -43,7 +46,27 @@ def check(tag=None):
     return version, errors
 
 
+def set_version(new, path=None):
+    """Zapisuje wersję w nagłówku i w AK_VERSION. Rzuca ValueError, gdy to nie semver albo brakuje któregoś miejsca."""
+    path = path or MAIN
+    new = new[1:] if new.startswith("v") else new
+    if not SEMVER.match(new):
+        raise ValueError(f"'{new}' nie jest poprawnym semverem (MAJOR.MINOR.PATCH)")
+    src = path.read_text(encoding="utf-8")
+    src, n_header = re.subn(r"(^\s*\*\s*Version:\s*)\S+(\s*$)", lambda m: m.group(1) + new + m.group(2), src, count=1, flags=re.M)
+    src, n_const = re.subn(r"(define\(\s*'AK_VERSION',\s*')[^']+('\s*\))", lambda m: m.group(1) + new + m.group(2), src, count=1)
+    if n_header != 1 or n_const != 1:
+        raise ValueError("nie znaleziono nagłówka 'Version:' lub stałej AK_VERSION")
+    path.write_text(src, encoding="utf-8")
+
+
 def main(argv):
+    if "--set" in argv:
+        try:
+            set_version(argv[argv.index("--set") + 1])
+        except (ValueError, IndexError) as e:
+            print(f"BŁĄD: {e}", file=sys.stderr)
+            return 1
     tag = None
     if "--tag" in argv:
         tag = argv[argv.index("--tag") + 1]

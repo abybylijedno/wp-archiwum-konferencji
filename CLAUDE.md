@@ -13,9 +13,9 @@ Użytkownicy i interfejs są polscy. Teksty w UI, komentarze w kodzie i komunika
 archiwum-konferencji.php   główny plik: nagłówek wtyczki, stała AK_VERSION, ładowanie klas
 includes/                  class-ak-*.php (po jednej klasie statycznej na obszar)
 assets/                    ak-core.js (wspólny), upload.js, edit.js, frontend.js + CSS
-tests/                     wp-stubs.php, harness.php, bootstrap.php, run.php, cases/*.php, js/*.test.js
-scripts/                   version.py (spójność wersji), build.py (paczka .zip)
-.github/workflows/         ci.yml, release.yml
+tests/                     wp-stubs.php, harness.php, bootstrap.php, run.php, cases/*.php, js/*.test.js, py/test_*.py
+scripts/                   version.py (spójność i ustawianie wersji), build.py (paczka .zip)
+.github/workflows/         ci.yaml (jedyny workflow: lint, testy, build; na master także wydanie)
 ```
 
 Do paczki trafiają tylko `archiwum-konferencji.php`, `includes/`, `assets/` (allowlista w `scripts/build.py`).
@@ -26,13 +26,14 @@ Nowy plik uruchomieniowy poza tymi ścieżkami = dopisz go do `INCLUDE`.
 ```bash
 php tests/run.php                       # testy PHP (opcjonalnie: fragment nazwy testu jako argument)
 node tests/js/parse-name.test.js        # test parsera nazw plików
+python3 -m unittest discover -s tests/py   # testy skryptów (version.py)
 find . -name '*.php' -not -path './dist/*' -print0 | xargs -0 -n1 php -l   # lint
 for f in assets/*.js tests/js/*.js; do node --check "$f"; done            # składnia JS
-python3 scripts/version.py [--tag vX.Y.Z]   # spójność wersji
+python3 scripts/version.py [--tag vX.Y.Z]   # spójność wersji (--set X.Y.Z zapisuje nową; robi to CI, nie ręcznie)
 python3 scripts/build.py                    # -> dist/archiwum-konferencji-<wersja>.zip
 ```
 
-Przed commitem uruchom lint i oba zestawy testów. CI robi dokładnie to samo na PHP 8.3.
+Przed commitem uruchom lint i wszystkie zestawy testów. CI robi dokładnie to samo na PHP 8.3.
 W środowisku Claude może nie być PHP; statyczną binarkę CLI można pobrać z `dl.static-php.dev` (trzeba iść za
 przekierowaniem, `curl -L`) do katalogu spoza repo. Nie dodajemy composera ani npm: brak kroku build, zero zależności.
 
@@ -49,20 +50,31 @@ przekierowaniem, `curl -L`) do katalogu spoza repo. Nie dodajemy composera ani n
 - Atrapy testują logikę, nie integrację z prawdziwym WP. Zmiany w uploadzie, strumieniowaniu i hasłach sprawdź ręcznie
   na instancji WordPressa (lista kontrolna w sekcji „Ręczny test” poniżej).
 
-## Wersjonowanie: Semantic Versioning 2.0.0
+## Wersjonowanie: Semantic Versioning 2.0.0 (automatyczne)
 
-Wersja `MAJOR.MINOR.PATCH` jest zapisana w **dwóch** miejscach `archiwum-konferencji.php` (nagłówek `Version:` i
-`define('AK_VERSION', …)`); muszą być identyczne — pilnuje tego `scripts/version.py` i test w `tests/cases/version.php`.
-Wersję podbijamy **wyłącznie** w commicie wydania, nie przy zwykłych zmianach.
+Wersję wylicza i podbija **CI** (`ci.yaml`) przy każdym pushu do `master`, na podstawie Conventional Commits
+(akcja `cdqag/action-semver`). **Nie podbijaj wersji ręcznie** i nie twórz tagów/wydań z ręki.
 
-Co jest „publicznym API” tej wtyczki (zmiana łamiąca = MAJOR):
+Jak akcja liczy następną wersję (sprawdzone w jej kodzie):
+- punkt wyjścia to ostatni **opublikowany GitHub Release** (nie tag gita); bez żadnego wydania pierwsza wersja to
+  `init-release-version` z `ci.yaml` (obecnie `v0.2.0`);
+- commity od ostatniego wydania: `BREAKING CHANGE` (stopka albo `!` w nagłówku) → **MAJOR**, `feat` → **MINOR**,
+  cokolwiek innego (`fix`, `docs`, `ci`, `test`, `chore`…) → **PATCH**;
+- **każdy** push do `master` kończy się wydaniem, minimum PATCH, także gdy zmieniono tylko dokumentację lub CI;
+- akcja nie zna konwencji 0.y.z: zmiana łamiąca przy 0.x daje **1.0.0**. Używaj `!`/`BREAKING CHANGE` świadomie;
+- commity niezgodne z Conventional Commits dają ostrzeżenie (i patch); commity `Merge …` są ignorowane.
+
+Wersja jest zapisana w **dwóch** miejscach `archiwum-konferencji.php` (nagłówek `Version:` i `define('AK_VERSION', …)`);
+muszą być identyczne — pilnuje tego `scripts/version.py` i test w `tests/cases/version.php`. Podbija je commit
+`chore(release): vX.Y.Z` tworzony przez CI (autor: `github-actions[bot]`).
+
+Co jest „publicznym API” tej wtyczki (zmiana łamiąca = commit z `!`):
 - format danych: klucze post meta `_ak_*`, nazwy opcji (`ak_password`, `ak_protect_all`, `ak_zone_version`), typ wpisu
   `ak_nagranie`, taksonomia `ak_wydarzenie`;
 - układ plików: `wp-content/uploads/archiwum/{publiczne,prywatne,tmp}`;
 - shortcode `[archiwum_konferencji]` i jego atrybuty, nazwa ciasteczka `ak_access`, role i uprawnienia (`ak_upload`).
 
-Zmiana tych rzeczy wymaga **migracji** (patrz `AK_Access::maybe_migrate()` i `AK_Storage::reconcile()`) i podbicia MAJOR
-(przed 1.0.0: MINOR). Nowa funkcja zgodna wstecz = MINOR, poprawka = PATCH. Do wersji 1.0.0 obowiązuje semver dla 0.y.z.
+Zmiana tych rzeczy wymaga **migracji** (patrz `AK_Access::maybe_migrate()` i `AK_Storage::reconcile()`).
 
 ## Commity: Conventional Commits 1.0.0
 
@@ -73,12 +85,12 @@ po polsku, bez kropki na końcu, do ok. 72 znaków.
 |---|---|---|
 | `feat` | nowa funkcja | MINOR |
 | `fix` | poprawka błędu | PATCH |
-| `perf` | zmiana wydajności | PATCH |
-| `refactor`, `style` | bez zmiany zachowania | — |
-| `docs`, `test`, `build`, `ci`, `chore` | reszta | — |
-| `revert` | cofnięcie | zależnie od cofanego |
+| `perf`, `refactor`, `style` | wydajność, porządki | PATCH |
+| `docs`, `test`, `build`, `ci`, `chore` | reszta | PATCH (akcja nie rozróżnia) |
+| `revert` | cofnięcie | PATCH (chyba że `!`) |
 
 Zmiana łamiąca: `!` po typie/scope (`feat(storage)!: …`) **i/lub** stopka `BREAKING CHANGE: opis` → MAJOR.
+Typ commitu **steruje wersją wydania**, więc dobieraj go rozważnie.
 Sugerowane scope: `upload`, `stream`, `access`, `storage`, `admin`, `frontend`, `core-js`, `tests`, `ci`, `release`.
 
 Przykłady:
@@ -88,20 +100,27 @@ fix(stream): zwracaj 416 dla zakresu poza plikiem
 feat(storage)!: przenieś pliki do katalogu prywatnego przy zmianie trybu
 
 BREAKING CHANGE: opcja ak_protect_all domyślnie włączona; po aktualizacji pliki są przenoszone.
-chore(release): v0.2.0
 ```
+
+Commit `chore(release): vX.Y.Z` należy do CI; ręcznie go nie tworzymy.
 
 Jedna zmiana logiczna = jeden commit. Nie commituj ani nie pushuj bez prośby użytkownika.
 
-## Wydanie
+## Wydanie (automatyczne, `ci.yaml`)
 
-1. Upewnij się, że CI na `master` jest zielone.
-2. Commit `chore(release): vX.Y.Z` zmieniający wersję w obu miejscach (`python3 scripts/version.py` ma przejść).
-3. `git tag vX.Y.Z && git push origin master vX.Y.Z`.
-4. `release.yml` sprawdza, że tag leży na `master` i zgadza się z wersją wtyczki, uruchamia lint i testy, buduje `.zip`
-   i tworzy wydanie w GitHub Releases z automatycznymi notatkami. Wersje z przyrostkiem (`1.0.0-rc.1`) są pre-release.
+PR: lint, testy i build, bez wydania. Push do `master` uruchamia po kolei:
+1. wyliczenie nowej wersji (`cdqag/action-semver`);
+2. podbicie wersji w plikach (`scripts/version.py --set`);
+3. lint, 4. testy, 5. build `.zip`;
+6. push commita `chore(release): vX.Y.Z` do `master` (token `GITHUB_TOKEN`, więc nie uruchamia kolejnego workflow);
+7. utworzenie wydania w GitHub Releases jako **szkic** wskazujący ten commit, z automatycznymi notatkami;
+8. dołączenie `.zip` do wydania i jego publikacja (tag `vX.Y.Z` powstaje przy publikacji).
 
-Akcje w workflowach są przypięte do SHA commita (komentarz = wersja); aktualizuj je świadomie, nie przez ruchome tagi.
+Szkic + późniejsza publikacja gwarantują, że nie ma opublikowanego wydania bez paczki. Wymaganie: ochrona gałęzi
+`master` nie może blokować pusha z `github-actions[bot]` (np. „wymagaj PR”), inaczej krok 6 się nie powiedzie.
+Jeśli w trakcie przebiegu ktoś wypchnie do `master`, push w kroku 6 zostanie odrzucony i przebieg trzeba powtórzyć.
+
+Akcje są przypięte do SHA commita (komentarz = wersja); aktualizuj je świadomie, nie przez ruchome tagi.
 
 ## Architektura i pułapki
 

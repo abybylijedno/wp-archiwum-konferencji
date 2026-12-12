@@ -1,0 +1,118 @@
+name: CI
+
+# Pull request: lint, testy i build (bez wydania).
+# Push do master: dodatkowo wylicza nową wersję z Conventional Commits, podbija ją w plikach,
+# wypycha commit z wersją do master i publikuje wydanie z paczką .zip w GitHub Releases.
+# Wtyczka nie trafia do oficjalnego katalogu WordPressa.
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Wydania na master idą kolejno (nie anulujemy trwającego), a stare przebiegi PR są anulowane.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push commita z wersją i tworzenie wydania (tylko przy pushu do master)
+    env:
+      RELEASE: ${{ github.event_name == 'push' }}
+    steps:
+      # Akcje przypięte do SHA commita (komentarz = wersja), żeby przesunięty tag nie podmienił kodu w CI.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 1. Nowa wersja z Conventional Commits, liczona od ostatniego GitHub Release.
+      #    Uwaga: akcja podbija co najmniej PATCH przy każdym przebiegu (feat -> MINOR, BREAKING CHANGE -> MAJOR).
+      - name: Wylicz nową wersję
+        id: semver
+        if: env.RELEASE == 'true'
+        uses: cdqag/action-semver@c5627085b5aa7be5f5fec8e3d1d389793a53526c # v2.0.0
+        with:
+          init-release-version: v0.2.0 # pierwsze wydanie, gdy repo nie ma jeszcze żadnego Release
+
+      # 2. Podbicie wersji w plikach (nagłówek wtyczki + AK_VERSION).
+      - name: Podbij wersję w plikach
+        if: env.RELEASE == 'true'
+        env:
+          VERSION: ${{ steps.semver.outputs.new-version }}
+        run: |
+          python3 scripts/version.py --set "$VERSION"
+          python3 scripts/version.py --tag "v$VERSION"
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3' # zgodnie z serwerem produkcyjnym
+          coverage: none
+
+      # 3. Lint
+      - name: Lint PHP
+        run: find . -name '*.php' -not -path './dist/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Lint JS (składnia)
+        run: |
+          for f in assets/*.js tests/js/*.js; do node --check "$f"; done
+
+      # 4. Testy
+      - name: Testy PHP
+        run: php tests/run.php
+
+      - name: Testy JS
+        run: node tests/js/parse-name.test.js
+
+      - name: Testy skryptów
+        run: python3 -m unittest discover -s tests/py
+
+      - name: Spójność wersji
+        run: python3 scripts/version.py
+
+      # 5. Build
+      - name: Zbuduj paczkę
+        run: python3 scripts/build.py
+
+      # 6. Push zmian do master. Push tokenem GITHUB_TOKEN nie uruchamia kolejnego workflow.
+      - name: Wypchnij commit z wersją do master
+        id: push
+        if: env.RELEASE == 'true'
+        env:
+          VERSION: ${{ steps.semver.outputs.new-version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- archiwum-konferencji.php; then
+            git add archiwum-konferencji.php
+            git commit -m "chore(release): v$VERSION"
+            git push origin HEAD:master
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # 7. Wydanie w GitHub Releases. Najpierw szkic, żeby nigdy nie istniało opublikowane wydanie bez paczki.
+      #    Tag powstaje przy publikacji i wskazuje commit z podbitą wersją.
+      - name: Utwórz wydanie (szkic)
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.semver.outputs.new-version }}
+          SHA: ${{ steps.push.outputs.sha }}
+        run: |
+          gh release create "v$VERSION" \
+            --draft \
+            --target "$SHA" \
+            --title "v$VERSION" \
+            --generate-notes
+
+      # 8. Wgranie paczki do wydania i publikacja.
+      - name: Dołącz paczkę i opublikuj wydanie
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.semver.outputs.new-version }}
+        run: |
+          gh release upload "v$VERSION" dist/*.zip --clobber
+          gh release edit "v$VERSION" --draft=false --latest
