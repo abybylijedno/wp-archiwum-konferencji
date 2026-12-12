@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Archiwum konferencji
  * Description: Archiwum nagrań audio z konferencji: wsadowy upload (z konwersją w przeglądarce), grupowanie po wydarzeniach i częściach, opcjonalne hasło współdzielone.
- * Version: 0.1.5
+ * Version: 0.1.6
  * Requires PHP: 7.4
  * Requires at least: 5.8
  * Text Domain: archiwum-konferencji
@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AK_VERSION', '0.1.5' );
+define( 'AK_VERSION', '0.1.6' );
 define( 'AK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AK_URL', plugin_dir_url( __FILE__ ) );
 
